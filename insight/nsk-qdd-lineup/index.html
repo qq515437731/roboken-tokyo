@@ -2,6 +2,29 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
+    <script>
+      /* Language persistence boot (2026-12-15): read the visitor's saved
+         language choice before first paint so it carries across pages.
+         The i18n script at the end of the body picks the choice up from
+         window.__rkLang / localStorage "rk_lang" and applies it; until it
+         runs, the page stays hidden to avoid a flash of Japanese. */
+      (function () {
+        var LANG_ATTR = { zh: 'zh-CN', en: 'en', ja: 'ja', ko: 'ko', de: 'de', it: 'it' };
+        try {
+          var saved = window.localStorage.getItem('rk_lang');
+          if (saved && Object.prototype.hasOwnProperty.call(LANG_ATTR, saved)) {
+            window.__rkLang = saved;
+            document.documentElement.lang = LANG_ATTR[saved];
+            if (saved !== 'ja') {
+              document.documentElement.style.visibility = 'hidden';
+              window.__rkRevealTimer = setTimeout(function () {
+                document.documentElement.style.visibility = '';
+              }, 3000);
+            }
+          }
+        } catch (e) { /* storage unavailable: keep the Japanese default */ }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="日本精工（NSK）がヒューマノイド向けアクチュエータに小形・大形を追加し、低減速比の遊星ギアを組み合わせたQDD回転アクチュエータを新たに開発。関節を「自社開発するもの」から「カタログから選ぶもの」へ変える動きと、選定側に残る前提条件を整理します。" />
@@ -678,7 +701,14 @@
          the router swaps views or renders an article. */
       (function () {
         var LANG_ATTR = { zh: 'zh-CN', en: 'en', ja: 'ja', ko: 'ko', de: 'de', it: 'it' };
-        var cur = 'ja';
+        var LANG_KEY = 'rk_lang';
+        function readSavedLang() {
+          try {
+            var v = window.__rkLang || window.localStorage.getItem(LANG_KEY);
+            return (v && Object.prototype.hasOwnProperty.call(LANG_ATTR, v)) ? v : 'ja';
+          } catch (e) { return 'ja'; }
+        }
+        var cur = readSavedLang();
         var applying = false;
 
         var HTMLI18N = {
@@ -1428,6 +1458,7 @@ var origText = new WeakMap();
         if (sel) {
           sel.addEventListener('change', function () {
             cur = sel.value;
+            try { window.localStorage.setItem(LANG_KEY, cur); } catch (e) {}
             apply();
           });
         }
@@ -1449,6 +1480,14 @@ var origText = new WeakMap();
             setTimeout(function () { applying = false; }, 0);
           }).observe(el, { attributes: true, attributeFilter: ['content'] });
         });
+
+        // Language persistence: start in the saved language so a choice
+        // made on any page carries over to every other page, then reveal
+        // the page (the boot script in the head hid it to avoid a flash
+        // of Japanese when a non-Japanese language was saved).
+        if (cur !== 'ja') apply();
+        if (window.__rkRevealTimer) { clearTimeout(window.__rkRevealTimer); window.__rkRevealTimer = null; }
+        document.documentElement.style.visibility = '';
       })();
     </script>
   </body>
